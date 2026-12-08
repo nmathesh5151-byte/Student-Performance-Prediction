@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="page-title">Predict a student's marks</h1>
+<p class="page-intro">Enter attendance and daily study hours to estimate marks and the chance of passing.
+A student passes when predicted marks are {{ pass_mark }} or more.</p>
+
+{% if error %}
+<div class="notice notice-error" role="alert">{{ error }}</div>
+{% endif %}
+{% if warning %}
+<div class="notice notice-warn" role="status">{{ warning }}</div>
+{% endif %}
+
+<div class="layout">
+
+    <!-- ===== INPUT FORM ===== -->
+    <section class="card form-card" aria-labelledby="form-title">
+        <h2 id="form-title">Student details</h2>
+        <form method="POST" action="{{ url_for('home') }}">
+            <label for="attendance">Attendance (%)</label>
+            <input type="number" id="attendance" name="attendance"
+                   min="0" max="100" step="any" required inputmode="decimal"
+                   placeholder="0 to 100"
+                   value="{{ form_values.get('attendance', '') }}">
+
+            <label for="study_hours">Study hours per day</label>
+            <input type="number" id="study_hours" name="study_hours"
+                   min="0" max="24" step="any" required inputmode="decimal"
+                   placeholder="0 to 24"
+                   value="{{ form_values.get('study_hours', '') }}">
+
+            <button type="submit" class="btn">Predict marks</button>
+        </form>
+    </section>
+
+    <!-- ===== RESULT ===== -->
+    <section class="card result-card {% if prediction %}result-{{ prediction.result|lower }}{% endif %}"
+             aria-labelledby="result-title" aria-live="polite">
+        <h2 id="result-title">Prediction</h2>
+
+        {% if prediction %}
+        <div class="result-head">
+            <span class="badge badge-{{ prediction.result|lower }}">{{ prediction.result }}</span>
+            <span class="result-rule">Predicted marks {{ '≥' if prediction.result == 'PASS' else '<' }} {{ pass_mark }}</span>
+        </div>
+
+        <div class="marks-line">
+            <span class="marks-number">{{ '%.1f'|format(prediction.marks) }}</span>
+            <span class="marks-total">/ 100 predicted marks</span>
+        </div>
+
+        <!-- Progress bar from 0 to 100, with a marker at the pass mark -->
+        <div class="meter" role="progressbar" aria-label="Predicted marks"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ prediction.marks|round(1) }}">
+            <div class="meter-fill" style="width: {{ prediction.marks }}%"></div>
+            <div class="meter-mark" style="left: {{ pass_mark }}%" title="Pass mark: {{ pass_mark }}"></div>
+        </div>
+        <div class="meter-scale"><span>0</span><span style="left: {{ pass_mark }}%">pass {{ pass_mark }}</span><span>100</span></div>
+
+        <div class="prob-grid">
+            <div class="prob prob-pass">
+                <div class="prob-label">Pass probability</div>
+                <div class="prob-value">{{ '%.1f'|format(prediction.pass_probability) }}%</div>
+            </div>
+            <div class="prob prob-fail">
+                <div class="prob-label">Fail probability</div>
+                <div class="prob-value">{{ '%.1f'|format(prediction.fail_probability) }}%</div>
+            </div>
+        </div>
+
+        {% if prediction.classifier_disagrees %}
+        <p class="note">Note: the final {{ prediction.result }} status is set by the predicted marks.
+        The pass/fail classifier leans the other way because this student is close to the
+        {{ pass_mark }}-mark boundary, so treat this result as uncertain.</p>
+        {% endif %}
+
+        {% else %}
+        <p class="empty">No prediction yet. Submit the form to see the result here.</p>
+        {% endif %}
+    </section>
+</div>
+
+<!-- ===== CHARTS ===== -->
+<h2 class="section-title">Visual analytics</h2>
+<div class="charts">
+    <section class="card chart-card" aria-labelledby="chart1-title">
+        <h3 id="chart1-title">This prediction</h3>
+        <div class="chart-box">
+            <canvas id="inputsChart" role="img" aria-label="Bar chart of attendance, study hours and predicted marks"></canvas>
+            <p class="chart-empty" id="inputsEmpty" hidden>Make a prediction to see this chart.</p>
+        </div>
+        <p class="chart-help">Attendance and marks use the left axis (0 to 100). Study hours use the right axis (0 to 24).</p>
+    </section>
+
+    <section class="card chart-card" aria-labelledby="chart2-title">
+        <h3 id="chart2-title">Recent predicted marks</h3>
+        <div class="chart-box">
+            <canvas id="trendChart" role="img" aria-label="Line chart of recent predicted marks compared with the pass mark"></canvas>
+            <p class="chart-empty" id="trendEmpty" hidden>No saved predictions yet.</p>
+        </div>
+        <p class="chart-help">Last 10 saved predictions, oldest to newest. The dashed line is the pass mark.</p>
+    </section>
+</div>
+
+{# Data for the charts (safely encoded as JSON) #}
+<script id="page-data" type="application/json">{{ {
+    'prediction': prediction,
+    'recent': recent,
+    'pass_mark': pass_mark
+} | tojson }}</script>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

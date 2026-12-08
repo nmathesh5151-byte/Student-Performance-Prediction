@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction History - Student Mark Prediction{% endblock %}
+
+{% block content %}
+<div class="history-head">
+    <div>
+        <h1 class="page-title">Prediction history</h1>
+        <p class="page-intro">Every successful analysis is saved on this computer, including the student name and roll number you typed.
+        {% if rows %}{{ rows|length }} saved.{% endif %}</p>
+    </div>
+
+    {% if rows %}
+    <!-- Clearing needs confirmation; nothing is ever deleted automatically -->
+    <form method="POST" action="{{ url_for('clear_history') }}"
+          onsubmit="return confirm('Delete ALL saved predictions? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger">Clear history</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if db_error %}
+<div class="notice notice-error" role="alert">{{ db_error }}</div>
+{% endif %}
+
+{% if rows %}
+<div class="card table-card">
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col" rowspan="2">ID</th>
+                    <th scope="col" rowspan="2">Date and time</th>
+                    <th scope="col" rowspan="2">Student</th>
+                    <th scope="col" rowspan="2">Roll no.</th>
+                    <th scope="col" rowspan="2" class="num">Attendance (%)</th>
+                    <th scope="col" rowspan="2" class="num">Study hours</th>
+                    <th scope="colgroup" colspan="4" class="group group-est">ML estimate</th>
+                    <th scope="colgroup" colspan="5" class="group group-act">Actual marks (entered)</th>
+                </tr>
+                <tr>
+                    <th scope="col" class="num">Est. marks</th>
+                    <th scope="col" class="num">Pass prob.</th>
+                    <th scope="col" class="num">Fail prob.</th>
+                    <th scope="col">Est. result</th>
+                    <th scope="col">Subject marks</th>
+                    <th scope="col" class="num">Total /500</th>
+                    <th scope="col" class="num">%</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Grade</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.created_at }}</td>
+                    <td>{{ r.student_name or '—' }}</td>
+                    <td>{{ r.roll_number or '—' }}</td>
+                    <td class="num">{{ '%g'|format(r.attendance) }}</td>
+                    <td class="num">{{ '%g'|format(r.study_hours) }}</td>
+                    <td class="num">{{ '%.2f'|format(r.predicted_marks) }}</td>
+                    <td class="num">{{ '%.2f'|format(r.pass_probability) }}%</td>
+                    <td class="num">{{ '%.2f'|format(r.fail_probability) }}%</td>
+                    <td><span class="badge badge-sm badge-est badge-{{ r.result|lower }}">{{ r.result }}</span></td>
+                    {% if r.actual_marks_dict %}
+                    <td class="small">{% for key, label, _ in subjects %}{{ label }} {{ '%g'|format(r.actual_marks_dict.get(key, 0)) }}{{ ', ' if not loop.last }}{% endfor %}</td>
+                    <td class="num">{{ '%g'|format(r.actual_total) }}</td>
+                    <td class="num">{{ '%g'|format(r.actual_percentage) }}</td>
+                    <td><span class="badge badge-sm badge-{{ r.actual_status|lower }}">{{ r.actual_status }}</span></td>
+                    <td>{{ r.actual_grade }}</td>
+                    {% else %}
+                    <td class="muted" colspan="5">No actual marks entered</td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% elif not db_error %}
+<div class="card empty-card">
+    <p class="empty">No predictions saved yet.</p>
+    <a class="btn" href="{{ url_for('home') }}">Make a prediction</a>
+</div>
+{% endif %}
+{% endblock %}

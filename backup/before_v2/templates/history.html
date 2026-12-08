@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction History - Student Mark Prediction{% endblock %}
+
+{% block content %}
+<div class="history-head">
+    <div>
+        <h1 class="page-title">Prediction history</h1>
+        <p class="page-intro">Every successful prediction is saved on this computer.
+        {% if rows %}{{ rows|length }} saved.{% endif %}</p>
+    </div>
+
+    {% if rows %}
+    <!-- Clearing needs confirmation; nothing is ever deleted automatically -->
+    <form method="POST" action="{{ url_for('clear_history') }}"
+          onsubmit="return confirm('Delete ALL saved predictions? This cannot be undone.');">
+        <button type="submit" class="btn btn-danger">Clear history</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if db_error %}
+<div class="notice notice-error" role="alert">{{ db_error }}</div>
+{% endif %}
+
+{% if rows %}
+<div class="card table-card">
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Date and time</th>
+                    <th scope="col" class="num">Attendance (%)</th>
+                    <th scope="col" class="num">Study hours</th>
+                    <th scope="col" class="num">Predicted marks</th>
+                    <th scope="col" class="num">Pass prob.</th>
+                    <th scope="col" class="num">Fail prob.</th>
+                    <th scope="col">Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.created_at }}</td>
+                    <td class="num">{{ '%g'|format(r.attendance) }}</td>
+                    <td class="num">{{ '%g'|format(r.study_hours) }}</td>
+                    <td class="num">{{ '%.2f'|format(r.predicted_marks) }}</td>
+                    <td class="num">{{ '%.2f'|format(r.pass_probability) }}%</td>
+                    <td class="num">{{ '%.2f'|format(r.fail_probability) }}%</td>
+                    <td><span class="badge badge-sm badge-{{ r.result|lower }}">{{ r.result }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% elif not db_error %}
+<div class="card empty-card">
+    <p class="empty">No predictions saved yet.</p>
+    <a class="btn" href="{{ url_for('home') }}">Make a prediction</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="page-title">Student performance analysis</h1>
+<p class="page-intro">Enter a student's details and, if available, the actual marks for five subjects.
+The report separates <strong>actual marks</strong> (typed by you) from <strong>ML estimates</strong> (predicted by the models).</p>
+
+{% if error %}
+<div class="notice notice-error" role="alert">{{ error }}</div>
+{% endif %}
+{% if warning %}
+<div class="notice notice-warn" role="status">{{ warning }}</div>
+{% endif %}
+{% if subject_model_error %}
+<div class="notice notice-warn" role="status">{{ subject_model_error }}</div>
+{% endif %}
+
+<div class="layout">
+
+    <!-- ===== INPUT FORM ===== -->
+    <section class="card form-card" aria-labelledby="form-title">
+        <h2 id="form-title">Student details</h2>
+        <form method="POST" action="{{ url_for('home') }}">
+            <div class="field-row">
+                <div>
+                    <label for="student_name">Student name</label>
+                    <input type="text" id="student_name" name="student_name" required maxlength="60"
+                           autocomplete="off" placeholder="e.g. Asha Kumar"
+                           value="{{ form_values.get('student_name', '') }}">
+                </div>
+                <div>
+                    <label for="roll_number">Roll number</label>
+                    <input type="text" id="roll_number" name="roll_number" required maxlength="20"
+                           autocomplete="off" placeholder="e.g. CS2024-017"
+                           value="{{ form_values.get('roll_number', '') }}">
+                </div>
+            </div>
+
+            <div class="field-row">
+                <div>
+                    <label for="attendance">Attendance (%)</label>
+                    <input type="number" id="attendance" name="attendance"
+                           min="0" max="100" step="any" required inputmode="decimal"
+                           placeholder="0 to 100"
+                           value="{{ form_values.get('attendance', '') }}">
+                </div>
+                <div>
+                    <label for="study_hours">Daily study hours</label>
+                    <input type="number" id="study_hours" name="study_hours"
+                           min="0" max="24" step="any" required inputmode="decimal"
+                           placeholder="0 to 24"
+                           value="{{ form_values.get('study_hours', '') }}">
+                </div>
+            </div>
+
+            <fieldset>
+                <legend>Actual marks <span class="optional">(optional, each out of 100)</span></legend>
+                <p class="field-help">Enter all five to get total, percentage, grade and PASS/FAIL from the real marks. Leave all five empty to get only an ML estimate.</p>
+                <div class="marks-grid">
+                    {% for key, label, _ in subjects %}
+                    <div>
+                        <label for="{{ key }}">{{ label }}</label>
+                        <input type="number" id="{{ key }}" name="{{ key }}"
+                               min="0" max="100" step="any" inputmode="decimal"
+                               placeholder="0 to 100"
+                               value="{{ form_values.get(key, '') }}">
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn">Analyse student</button>
+        </form>
+    </section>
+
+    <!-- ===== LEGEND: actual vs estimate ===== -->
+    <aside class="card legend-card" aria-labelledby="legend-title">
+        <h2 id="legend-title">How to read the report</h2>
+        <p><span class="tag tag-actual">ACTUAL</span> Numbers you typed in. Totals, percentage, grade and PASS/FAIL under this label are calculated from them.</p>
+        <p><span class="tag tag-estimate">ESTIMATE</span> Guesses by machine-learning models from attendance and study hours only. They are not exam results.</p>
+        <p class="legend-rule"><strong>Pass rules.</strong> Actual result: PASS when every subject is {{ pass_mark }} or more. Estimate: PASS when predicted marks are {{ pass_mark }} or more.</p>
+        {% if subject_info %}
+        <p class="legend-rule">Subject estimates come from <strong>{{ subject_info.model }}</strong> trained on {{ subject_info.records }} records
+        ({{ subject_info.data_file }}); typical test error about {{ subject_info.test_mae }} marks.</p>
+        {% endif %}
+    </aside>
+</div>
+
+{% if report %}
+{% set est = report.prediction %}
+{% set an = report.analysis %}
+
+<!-- =================== STUDENT REPORT =================== -->
+<section class="report" aria-labelledby="report-title">
+
+    <div class="card report-head">
+        <div class="report-head-top">
+            <h2 id="report-title">Student report</h2>
+            <button type="button" class="btn btn-ghost" onclick="window.print()">Print report</button>
+        </div>
+        <dl class="tiles">
+            <div class="tile"><dt>Student</dt><dd>{{ report.student_name }}</dd></div>
+            <div class="tile"><dt>Roll number</dt><dd>{{ report.roll_number }}</dd></div>
+            <div class="tile"><dt>Attendance</dt><dd>{{ '%g'|format(report.attendance) }}%</dd></div>
+            <div class="tile"><dt>Daily study hours</dt><dd>{{ '%g'|format(report.study_hours) }} h</dd></div>
+        </dl>
+    </div>
+
+    <div class="report-grid">
+
+        <!-- ----- ACTUAL RESULT ----- -->
+        {% if an %}
+        <section class="card result-card result-{{ an.status|lower }}" aria-labelledby="actual-title">
+            <div class="card-title-row">
+                <h2 id="actual-title">Actual result</h2>
+                <span class="tag tag-actual">ACTUAL</span>
+            </div>
+            <div class="result-head">
+                <span class="badge badge-{{ an.status|lower }}">{{ an.status }}</span>
+                <span class="grade-chip" title="Grade">Grade {{ an.grade }}</span>
+            </div>
+            {% if an.failed_subjects %}
+            <p class="result-rule">Below {{ pass_mark }} in: {{ an.failed_subjects|join(', ') }}</p>
+            {% else %}
+            <p class="result-rule">All five subjects are {{ pass_mark }} or above.</p>
+            {% endif %}
+
+            <div class="marks-line">
+                <span class="marks-number">{{ '%g'|format(an.total) }}</span>
+                <span class="marks-total">/ {{ an.max_total }} total marks</span>
+            </div>
+
+            <div class="meter" role="progressbar" aria-label="Overall percentage"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ an.percentage }}">
+                <div class="meter-fill" style="width: {{ an.percentage }}%"></div>
+                <div class="meter-mark" style="left: {{ pass_mark }}%" title="Pass mark: {{ pass_mark }}%"></div>
+            </div>
+            <div class="meter-scale"><span>0%</span><span style="left: {{ pass_mark }}%">pass {{ pass_mark }}</span><span>100%</span></div>
+
+            <dl class="stat-pair">
+                <div><dt>Average marks</dt><dd>{{ '%g'|format(an.average) }} / 100</dd></div>
+                <div><dt>Overall percentage</dt><dd>{{ '%g'|format(an.percentage) }}%</dd></div>
+            </dl>
+            <p class="chart-help">Each subject is out of 100, so average marks and overall percentage are the same number.</p>
+        </section>
+        {% else %}
+        <section class="card no-actual" aria-labelledby="actual-title">
+            <div class="card-title-row">
+                <h2 id="actual-title">Actual result</h2>
+                <span class="tag tag-actual">ACTUAL</span>
+            </div>
+            <p class="empty">No actual marks were entered, so there is no real total, percentage, grade or PASS/FAIL to show.
+            Enter all five subject marks to see them.</p>
+        </section>
+        {% endif %}
+
+        <!-- ----- ML ESTIMATE ----- -->
+        <section class="card result-card card-estimate result-{{ est.result|lower }}" aria-labelledby="est-title">
+            <div class="card-title-row">
+                <h2 id="est-title">ML estimate (overall)</h2>
+                <span class="tag tag-estimate">ESTIMATE</span>
+            </div>
+            <div class="result-head">
+                <span class="badge badge-est badge-{{ est.result|lower }}">Estimated {{ est.result }}</span>
+                <span class="result-rule">Estimated marks {{ '≥' if est.result == 'PASS' else '<' }} {{ pass_mark }}</span>
+            </div>
+            <div class="marks-line">
+                <span class="marks-number">{{ '%.1f'|format(est.marks) }}</span>
+                <span class="marks-total">/ 100 estimated marks</span>
+            </div>
+            <div class="meter" role="progressbar" aria-label="Estimated marks"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ est.marks|round(1) }}">
+                <div class="meter-fill" style="width: {{ est.marks }}%"></div>
+                <div class="meter-mark" style="left: {{ pass_mark }}%" title="Pass mark: {{ pass_mark }}"></div>
+            </div>
+            <div class="meter-scale"><span>0</span><span style="left: {{ pass_mark }}%">pass {{ pass_mark }}</span><span>100</span></div>
+
+            <div class="prob-grid">
+                <div class="prob prob-pass">
+                    <div class="prob-label">Pass probability</div>
+                    <div class="prob-value">{{ '%.1f'|format(est.pass_probability) }}%</div>
+                </div>
+                <div class="prob prob-fail">
+                    <div class="prob-label">Fail probability</div>
+                    <div class="prob-value">{{ '%.1f'|format(est.fail_probability) }}%</div>
+                </div>
+            </div>
+
+            {% if est.classifier_disagrees %}
+            <p class="note">Note: the estimated {{ est.result }} status is set by the estimated marks.
+            The pass/fail classifier leans the other way because this student is close to the
+            {{ pass_mark }}-mark boundary, so treat this estimate as uncertain.</p>
+            {% endif %}
+            {% if model_info and model_info.synthetic_data %}
+            <p class="chart-help">Overall estimate uses a demo model trained on synthetic data.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- ----- SUBJECT-WISE TABLE ----- -->
+    {% if an or report.has_estimates %}
+    <section class="card" aria-labelledby="subj-title">
+        <h2 id="subj-title">Subject-wise performance</h2>
+        <div class="table-scroll">
+            <table class="subject-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Subject</th>
+                        {% if an %}
+                        <th scope="col" class="num">Actual marks <span class="tag tag-actual tag-sm">ACTUAL</span></th>
+                        <th scope="col">Performance</th>
+                        {% endif %}
+                        {% if report.has_estimates %}
+                        <th scope="col" class="num">Estimated marks <span class="tag tag-estimate tag-sm">ESTIMATE</span></th>
+                        {% endif %}
+                        {% if an and report.has_estimates %}
+                        <th scope="col" class="num">Actual minus estimate</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report.subject_rows %}
+                    <tr>
+                        <th scope="row">{{ row.label }}</th>
+                        {% if an %}
+                        {% set s = an.subjects[loop.index0] %}
+                        <td class="num"><strong>{{ '%g'|format(s.marks) }}</strong> / 100</td>
+                        <td><span class="band band-{{ s.band|lower }}">{{ s.band }}</span>{% if not s.passed %} <span class="band-fail">below pass mark</span>{% endif %}</td>
+                        {% endif %}
+                        {% if report.has_estimates %}
+                        <td class="num est-cell">{{ '%.1f'|format(row.estimate) }} / 100</td>
+                        {% endif %}
+                        {% if an and report.has_estimates %}
+                        <td class="num">{{ '%+.1f'|format(row.difference) }}</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if not report.has_estimates %}
+        <p class="chart-help">Estimated subject marks are not shown because the five-subject model has not been trained
+        (it needs a real dataset; see the README).</p>
+        {% endif %}
+    </section>
+    {% elif not an %}
+    <section class="card">
+        <p class="empty">Estimated subject marks are not available: the five-subject model has not been trained
+        (it needs a real dataset; see the README). Enter actual marks to see subject-wise results.</p>
+    </section>
+    {% endif %}
+
+    <!-- ----- WEAK SUBJECTS ----- -->
+    {% if an %}
+    <section class="card" aria-labelledby="weak-title">
+        <h2 id="weak-title">Weak subjects</h2>
+        {% if an.weak %}
+        <ul class="chips">
+            {% for s in an.weak %}
+            <li class="chip chip-weak">{{ s.label }} <strong>{{ '%g'|format(s.marks) }}</strong></li>
+            {% endfor %}
+        </ul>
+        <p class="chart-help">Subjects below 50 marks, lowest first.</p>
+        {% else %}
+        <p class="empty">No weak subjects: all five subjects are 50 or above.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+</section>
+{% endif %}
+
+<!-- ===== CHARTS ===== -->
+<h2 class="section-title">Visual analytics</h2>
+<div class="charts">
+    <section class="card chart-card chart-wide" aria-labelledby="chart0-title">
+        <h3 id="chart0-title">Subject-wise marks</h3>
+        <div class="chart-box">
+            <canvas id="subjectChart" role="img" aria-label="Bar chart of subject marks: actual marks and ML estimates compared with the pass mark"></canvas>
+            <p class="chart-empty" id="subjectEmpty" hidden>Enter actual marks (or train the subject model) to see this chart.</p>
+        </div>
+        <p class="chart-help">Solid bars are actual marks you entered. Light amber outlined bars are ML estimates. The dashed line is the pass mark.</p>
+    </section>
+
+    <section class="card chart-card" aria-labelledby="chart1-title">
+        <h3 id="chart1-title">Attendance, study hours and estimated marks</h3>
+        <div class="chart-box">
+            <canvas id="inputsChart" role="img" aria-label="Bar chart of attendance, study hours and estimated overall marks"></canvas>
+            <p class="chart-empty" id="inputsEmpty" hidden>Analyse a student to see this chart.</p>
+        </div>
+        <p class="chart-help">Attendance and marks use the left axis (0 to 100). Study hours use the right axis (0 to 24).</p>
+    </section>
+
+    <section class="card chart-card" aria-labelledby="chart2-title">
+        <h3 id="chart2-title">Recent estimated marks</h3>
+        <div class="chart-box">
+            <canvas id="trendChart" role="img" aria-label="Line chart of recent estimated marks compared with the pass mark"></canvas>
+            <p class="chart-empty" id="trendEmpty" hidden>No saved predictions yet.</p>
+        </div>
+        <p class="chart-help">Last 10 saved reports, oldest to newest. The dashed line is the pass mark.</p>
+    </section>
+</div>
+
+<!-- ===== RECOMMENDATIONS ===== -->
+{% if report %}
+<h2 class="section-title">Personalised improvement suggestions</h2>
+<ul class="recs">
+    {% for rec in report.recommendations %}
+    <li class="rec rec-{{ rec.level }}">
+        <span class="rec-area">{{ rec.area }}</span>
+        <span class="rec-text">{{ rec.text }}</span>
+    </li>
+    {% endfor %}
+</ul>
+<p class="chart-help">Suggestions are generated from the values entered above using simple rules; they are general study advice, not a diagnosis.</p>
+{% endif %}
+
+{# Data for the charts (safely encoded as JSON) #}
+<script id="page-data" type="application/json">{{ {
+    'estimate': (report.prediction if report else None),
+    'subjects': (report.subject_rows if report else []),
+    'recent': recent,
+    'pass_mark': pass_mark
+} | tojson }}</script>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

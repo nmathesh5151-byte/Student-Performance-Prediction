@@ -1,0 +1,18 @@
+{
+  "trained_at": "2026-11-26 05:13:44",
+  "data_file": "students_demo_synthetic.csv",
+  "synthetic_data": true,
+  "records": 120,
+  "random_seed": 42,
+  "train_rows": 96,
+  "test_rows": 24,
+  "test_mae": 4.441,
+  "test_r2": 0.643,
+  "test_accuracy": 0.875,
+  "cross_validation": {
+    "folds": 5,
+    "mae": 4.719,
+    "r2": 0.792,
+    "accuracy": 0.8667
+  }
+}

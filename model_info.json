@@ -1,0 +1,55 @@
+{
+  "trained_at": "2026-11-27 11:00:50",
+  "data_file": "UCI Student Performance: student-mat.csv + student-por.csv (real, CC BY 4.0)",
+  "synthetic_data": false,
+  "records": 1044,
+  "distinct_students": 662,
+  "random_seed": 42,
+  "target": "final grade G3 x 5 (0-100); PASS = estimated marks >= 40",
+  "model_inputs": [
+    "studytime"
+  ],
+  "input_mapping": "daily study hours x 7 -> weekly hours -> UCI study-time band 1-4",
+  "attendance_used": false,
+  "attendance_note": "The dataset has no attendance percentage; absences adds no predictive value.",
+  "split": "student-grouped 80/20 (no student in both train and test)",
+  "train_rows": 834,
+  "test_rows": 210,
+  "test_mae": 13.673,
+  "test_rmse": 18.02,
+  "test_r2": -0.0798,
+  "baseline_mae": 13.133,
+  "per_subject_test": {
+    "Mathematics": {
+      "test_rows": 79,
+      "mae": 14.981,
+      "r2": -0.0793
+    },
+    "Portuguese": {
+      "test_rows": 131,
+      "mae": 12.884,
+      "r2": -0.1166
+    }
+  },
+  "pass_fail_accuracy": 0.9238,
+  "majority_class_accuracy": 0.9238,
+  "brier": 0.075,
+  "brier_baseline": 0.071,
+  "feature_check_cv": {
+    "Mean only (no inputs)": {
+      "mae": 14.144,
+      "r2": 0.0
+    },
+    "Study-time band": {
+      "mae": 13.983,
+      "r2": 0.0121
+    },
+    "Study-time band + absences count": {
+      "mae": 13.919,
+      "r2": 0.0117
+    }
+  },
+  "pass_slope": 0.13632,
+  "weak_signal": true,
+  "outputs_are_estimates_not_exam_results": true
+}

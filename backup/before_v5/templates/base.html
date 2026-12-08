@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Student Mark Prediction{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="wrap header-inner">
+            <a class="brand" href="{{ url_for('home') }}">Student Mark Prediction</a>
+            <nav class="nav" aria-label="Main navigation">
+                <a href="{{ url_for('home') }}" {% if request.endpoint == 'home' %}class="active" aria-current="page"{% endif %}>Predict</a>
+                <a href="{{ url_for('history') }}" {% if request.endpoint == 'history' %}class="active" aria-current="page"{% endif %}>History</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="wrap">
+        {# Tells the user which data the saved models were trained on #}
+        {% if model_info and model_info.synthetic_data %}
+        <div class="notice notice-info" role="note">
+            <strong>Demo models.</strong> The models were trained on
+            <strong>synthetic (computer-generated) data</strong>, not real students.
+            Results only show how the system works.
+        </div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="notice notice-{{ 'ok' if category == 'success' else 'error' }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            Predictions are statistical estimates from a small dataset and are not a guarantee of results.
+        </div>
+    </footer>
+</body>
+</html>

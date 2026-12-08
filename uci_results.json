@@ -1,0 +1,237 @@
+{
+  "trained_at": "2026-11-26 05:19:40",
+  "random_seed": 42,
+  "source": "UCI Student Performance (Cortez, 2008), CC BY 4.0",
+  "subjects": {
+    "Mathematics": {
+      "rows": 395,
+      "variants": {
+        "A: habits only (studytime, absences, failures)": {
+          "train_rows": 316,
+          "test_rows": 79,
+          "models": {
+            "Mean baseline": {
+              "test_mae": 3.322,
+              "test_r2": -0.0,
+              "pass_fail_accuracy": 0.6709,
+              "confusion_matrix": [
+                [
+                  0,
+                  26
+                ],
+                [
+                  0,
+                  53
+                ]
+              ],
+              "cv_mae_on_train": 3.456
+            },
+            "Linear Regression": {
+              "test_mae": 3.414,
+              "test_r2": 0.013,
+              "pass_fail_accuracy": 0.6709,
+              "confusion_matrix": [
+                [
+                  9,
+                  17
+                ],
+                [
+                  9,
+                  44
+                ]
+              ],
+              "cv_mae_on_train": 3.273
+            },
+            "Random Forest": {
+              "test_mae": 3.175,
+              "test_r2": 0.104,
+              "pass_fail_accuracy": 0.5823,
+              "confusion_matrix": [
+                [
+                  5,
+                  21
+                ],
+                [
+                  12,
+                  41
+                ]
+              ],
+              "cv_mae_on_train": 3.129
+            }
+          },
+          "majority_class_accuracy": 0.6709
+        },
+        "B: habits + earlier grades (G1, G2)": {
+          "train_rows": 316,
+          "test_rows": 79,
+          "models": {
+            "Mean baseline": {
+              "test_mae": 3.322,
+              "test_r2": -0.0,
+              "pass_fail_accuracy": 0.6709,
+              "confusion_matrix": [
+                [
+                  0,
+                  26
+                ],
+                [
+                  0,
+                  53
+                ]
+              ],
+              "cv_mae_on_train": 3.456
+            },
+            "Linear Regression": {
+              "test_mae": 1.318,
+              "test_r2": 0.793,
+              "pass_fail_accuracy": 0.8228,
+              "confusion_matrix": [
+                [
+                  26,
+                  0
+                ],
+                [
+                  14,
+                  39
+                ]
+              ],
+              "cv_mae_on_train": 1.128
+            },
+            "Random Forest": {
+              "test_mae": 1.091,
+              "test_r2": 0.85,
+              "pass_fail_accuracy": 0.8354,
+              "confusion_matrix": [
+                [
+                  26,
+                  0
+                ],
+                [
+                  13,
+                  40
+                ]
+              ],
+              "cv_mae_on_train": 0.947
+            }
+          },
+          "majority_class_accuracy": 0.6709
+        }
+      }
+    },
+    "Portuguese": {
+      "rows": 649,
+      "variants": {
+        "A: habits only (studytime, absences, failures)": {
+          "train_rows": 519,
+          "test_rows": 130,
+          "models": {
+            "Mean baseline": {
+              "test_mae": 2.551,
+              "test_r2": -0.001,
+              "pass_fail_accuracy": 0.8462,
+              "confusion_matrix": [
+                [
+                  0,
+                  20
+                ],
+                [
+                  0,
+                  110
+                ]
+              ],
+              "cv_mae_on_train": 2.375
+            },
+            "Linear Regression": {
+              "test_mae": 2.255,
+              "test_r2": 0.153,
+              "pass_fail_accuracy": 0.8308,
+              "confusion_matrix": [
+                [
+                  5,
+                  15
+                ],
+                [
+                  7,
+                  103
+                ]
+              ],
+              "cv_mae_on_train": 2.114
+            },
+            "Random Forest": {
+              "test_mae": 2.292,
+              "test_r2": 0.18,
+              "pass_fail_accuracy": 0.8,
+              "confusion_matrix": [
+                [
+                  6,
+                  14
+                ],
+                [
+                  12,
+                  98
+                ]
+              ],
+              "cv_mae_on_train": 2.098
+            }
+          },
+          "majority_class_accuracy": 0.8462
+        },
+        "B: habits + earlier grades (G1, G2)": {
+          "train_rows": 519,
+          "test_rows": 130,
+          "models": {
+            "Mean baseline": {
+              "test_mae": 2.551,
+              "test_r2": -0.001,
+              "pass_fail_accuracy": 0.8462,
+              "confusion_matrix": [
+                [
+                  0,
+                  20
+                ],
+                [
+                  0,
+                  110
+                ]
+              ],
+              "cv_mae_on_train": 2.375
+            },
+            "Linear Regression": {
+              "test_mae": 0.744,
+              "test_r2": 0.885,
+              "pass_fail_accuracy": 0.9,
+              "confusion_matrix": [
+                [
+                  19,
+                  1
+                ],
+                [
+                  12,
+                  98
+                ]
+              ],
+              "cv_mae_on_train": 0.815
+            },
+            "Random Forest": {
+              "test_mae": 0.819,
+              "test_r2": 0.885,
+              "pass_fail_accuracy": 0.8692,
+              "confusion_matrix": [
+                [
+                  17,
+                  3
+                ],
+                [
+                  14,
+                  96
+                ]
+              ],
+              "cv_mae_on_train": 0.833
+            }
+          },
+          "majority_class_accuracy": 0.8462
+        }
+      }
+    }
+  }
+}
